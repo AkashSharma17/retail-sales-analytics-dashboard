@@ -1,51 +1,58 @@
-
-"""
-Configuration module for Retail Sales Analytics Dashboard
-"""
+"""Project paths, thresholds, and logging defaults."""
 
 from pathlib import Path
-from datetime import datetime
+from typing import ClassVar
+
 
 class Config:
-    """Application configuration"""
-    
-    # Paths
-    PROJECT_ROOT = Path(__file__).parent.parent
-    DATA_DIR = PROJECT_ROOT / "data"
-    RAW_DATA_DIR = DATA_DIR / "raw"
-    PROCESSED_DATA_DIR = DATA_DIR / "processed"
-    OUTPUT_DIR = PROJECT_ROOT / "output"
-    VISUALIZATIONS_DIR = OUTPUT_DIR / "visualizations"
-    REPORTS_DIR = OUTPUT_DIR / "reports"
-    LOGS_DIR = PROJECT_ROOT / "logs"
-    
-    # Data Configuration
-    RAW_DATA_FILE = RAW_DATA_DIR / "retail_sales_data.csv"
-    PROCESSED_DATA_FILE = PROCESSED_DATA_DIR / "processed_sales.csv"
-    
-    # Analysis Settings
-    MIN_SALES_THRESHOLD = 100
-    HIGH_VALUE_CUSTOMER_SPEND = 5000
-    PROFIT_MARGIN_TARGET = 0.30
-    
-    # Visualization
-    PLOT_DPI = 100
-    PLOT_STYLE = "seaborn-v0_8-darkgrid"
-    COLORS = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd']
-    
-    # Logging
-    LOG_FORMAT = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
-    LOG_DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
-    
-    @staticmethod
-    def create_directories():
-        """Create all necessary directories"""
-        directories = [
-            Config.RAW_DATA_DIR,
-            Config.PROCESSED_DATA_DIR,
-            Config.VISUALIZATIONS_DIR,
-            Config.REPORTS_DIR,
-            Config.LOGS_DIR
-        ]
+    """Central settings for the retail sales pipeline."""
+
+    PROJECT_ROOT: ClassVar[Path] = Path(__file__).resolve().parent.parent
+    DATA_DIR: ClassVar[Path] = PROJECT_ROOT / "data"
+    RAW_DATA_DIR: ClassVar[Path] = DATA_DIR / "raw"
+    PROCESSED_DATA_DIR: ClassVar[Path] = DATA_DIR / "processed"
+
+    OUTPUT_DIR: ClassVar[Path] = PROJECT_ROOT / "output"
+    OUTPUT_DATA_DIR: ClassVar[Path] = OUTPUT_DIR / "data"
+    VISUALIZATIONS_DIR: ClassVar[Path] = OUTPUT_DIR / "visualizations"
+    REPORTS_DIR: ClassVar[Path] = OUTPUT_DIR / "reports"
+    LOGS_DIR: ClassVar[Path] = PROJECT_ROOT / "logs"
+
+    RAW_DATA_FILE: ClassVar[Path] = RAW_DATA_DIR / "retail_sales_data.csv"
+    PROCESSED_DATA_FILE: ClassVar[Path] = PROCESSED_DATA_DIR / "processed_sales.csv"
+    LOG_FILE: ClassVar[str] = "pipeline.log"
+
+    MIN_SALES_THRESHOLD: ClassVar[int] = 100
+    HIGH_VALUE_CUSTOMER_SPEND: ClassVar[int] = 5000
+    PROFIT_MARGIN_TARGET: ClassVar[float] = 0.30
+
+    PLOT_DPI: ClassVar[int] = 150
+    PLOT_STYLE: ClassVar[str] = "seaborn-v0_8-whitegrid"
+    COLORS: ClassVar[tuple[str, ...]] = (
+        "#1f77b4",
+        "#ff7f0e",
+        "#2ca02c",
+        "#d62728",
+        "#9467bd",
+    )
+
+    LOG_FORMAT: ClassVar[str] = "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
+    LOG_DATE_FORMAT: ClassVar[str] = "%Y-%m-%d %H:%M:%S"
+
+    @classmethod
+    def create_directories(cls) -> None:
+        """Create required data, output, and log folders."""
+        directories: tuple[Path, ...] = (
+            cls.RAW_DATA_DIR,
+            cls.PROCESSED_DATA_DIR,
+            cls.OUTPUT_DATA_DIR,
+            cls.VISUALIZATIONS_DIR,
+            cls.REPORTS_DIR,
+            cls.LOGS_DIR,
+        )
         for directory in directories:
             directory.mkdir(parents=True, exist_ok=True)
+
+
+LOGS_DIR: Path = Config.LOGS_DIR
+LOG_FILE: str = Config.LOG_FILE

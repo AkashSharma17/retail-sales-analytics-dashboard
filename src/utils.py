@@ -1,47 +1,76 @@
-"""
-Utility functions for Retail Sales Analytics Dashboard
-"""
+"""Shared formatting, path, and timestamp helpers."""
 
-import os
+from datetime import datetime
 import logging
-import datetime
 from pathlib import Path
+
 from src.config import Config
 
+_LOGGING_READY = False
 
-def setup_logger():
-    """Setup application logger — file + terminal dono mein"""
+
+def _configure_base_logging() -> None:
+    """Attach console and file handlers once using Config formatting."""
+    global _LOGGING_READY
+    if _LOGGING_READY:
+        return
+
     Config.create_directories()
-
-    logging.basicConfig(
-        level=logging.INFO,
-        format=Config.LOG_FORMAT,
+    formatter = logging.Formatter(
+        Config.LOG_FORMAT,
         datefmt=Config.LOG_DATE_FORMAT,
-        handlers=[
-            logging.FileHandler(Config.LOGS_DIR / "app.log"),  
-            logging.StreamHandler()                            
-        ]
     )
-    return logging.getLogger(__name__)
+
+    log_path = Path(Config.LOGS_DIR) / Config.LOG_FILE
+    file_handler = logging.FileHandler(log_path, encoding="utf-8")
+    file_handler.setFormatter(formatter)
+
+    stream_handler = logging.StreamHandler()
+    stream_handler.setFormatter(formatter)
+
+    root = logging.getLogger()
+    root.setLevel(logging.INFO)
+    root.handlers.clear()
+    root.addHandler(file_handler)
+    root.addHandler(stream_handler)
+    _LOGGING_READY = True
 
 
-def format_currency(value):
-    """Format value as Pakistani Rupees"""
-    if value >= 10_000_000:
-        return f'Rs.{value/10_000_000:.1f}Cr'
-    elif value >= 100_000:
-        return f'Rs.{value/100_000:.1f}L'
-    elif value >= 1000:
-        return f'Rs.{value/1000:.0f}K'
-    else:
-        return f'Rs.{value:.0f}'
+def setup_logger(name: str = "pipeline") -> logging.Logger:
+    """Return a configured logger that shares console and file handlers."""
+    _configure_base_logging()
+    logger = logging.getLogger(name)
+    logger.setLevel(logging.INFO)
+    logger.propagate = True
+    return logger
 
 
-def create_directory(path):
-    """Create directory if it doesn't exist"""
-    os.makedirs(path, exist_ok=True)
+def setup_logging() -> None:
+    """Compatibility helper for entry points expecting setup_logging()."""
+    _configure_base_logging()
 
 
-def get_current_timestamp():
-    """Return current timestamp as string"""
-    return datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+def format_currency(value: float | int) -> str:
+    """Format an amount in PKR with compact suffixes."""
+    sign = "-" if value < 0 else ""
+    amount = abs(float(value))
+
+    if amount >= 10_000_000:
+        return f"{sign}Rs.{amount / 10_000_000:.1f}Cr"
+    if amount >= 100_000:
+        return f"{sign}Rs.{amount / 100_000:.1f}L"
+    if amount >= 1_000:
+        return f"{sign}Rs.{amount / 1_000:.0f}K"
+    return f"{sign}Rs.{amount:.0f}"
+
+
+def create_directory(path: str | Path) -> Path:
+    """Create a directory if it does not exist."""
+    target = Path(path)
+    target.mkdir(parents=True, exist_ok=True)
+    return target
+
+
+def get_current_timestamp() -> str:
+    """Return a compact timestamp for filenames."""
+    return datetime.now().strftime("%Y%m%d_%H%M%S")

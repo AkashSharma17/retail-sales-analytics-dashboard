@@ -1,79 +1,98 @@
-"""
-Data Processing module for Retail Sales Analytics
-"""
+"""Cleaning, feature engineering, and validation for retail sales data."""
 
-import pandas as pd
-import numpy as np
 import logging
-from datetime import datetime
+from typing import Self
+
+import numpy as np
+import pandas as pd
 
 logger = logging.getLogger(__name__)
 
+REQUIRED_COLUMNS: tuple[str, ...] = ("Product", "Category", "Quantity", "Price")
+
+
 class DataProcessor:
-    """Process and clean retail sales data"""
-    
-    def __init__(self, df: pd.DataFrame):
-        """Initialize with DataFrame"""
-        self.df = df.copy()
-        self.original_count = len(df)
-        logger.info(f"Processing {len(df)} records...")
-    
-    def clean_data(self):
-        """Clean data: remove nulls, duplicates, fix types"""
-        # Remove duplicates
-        initial = len(self.df)
+    """Clean sales records, derive metrics, and run basic checks."""
+
+    def __init__(self, df: pd.DataFrame) -> None:
+        if df is None or df.empty:
+            raise ValueError("Input DataFrame is empty or None")
+        self.df: pd.DataFrame = df.copy()
+        self.original_count: int = len(df)
+        logger.info("Processing %d records", self.original_count)
+
+    def clean_data(self) -> Self:
+        """Drop duplicates and missing rows, and normalize Date."""
+        before_dedup = len(self.df)
         self.df = self.df.drop_duplicates()
-        removed = initial - len(self.df)
-        if removed > 0:
-            logger.info(f"Removed {removed} duplicate records")
-        
-        # Handle missing values
-        self.df = self.df.dropna()
-        
-        # Fix data types
-        if 'Date' in self.df.columns:
-            self.df['Date'] = pd.to_datetime(self.df['Date'])
-        
-        logger.info(f"✓ Data cleaned: {len(self.df)} records remain")
+        removed_dupes = before_dedup - len(self.df)
+        if removed_dupes:
+            logger.info("Duplicate rows removed: %d", removed_dupes)
+
+        before_dropna = len(self.df)
+        subset_cols = [col for col in REQUIRED_COLUMNS if col in self.df.columns]
+        self.df = self.df.dropna(subset=subset_cols or None)
+        removed_nulls = before_dropna - len(self.df)
+        if removed_nulls:
+            logger.info("Rows with missing values removed: %d", removed_nulls)
+
+        if "Date" in self.df.columns:
+            self.df["Date"] = pd.to_datetime(self.df["Date"], errors="coerce")
+            invalid_dates = int(self.df["Date"].isna().sum())
+            if invalid_dates:
+                logger.warning("Invalid dates dropped: %d", invalid_dates)
+                self.df = self.df.dropna(subset=["Date"])
+
+        logger.info("Data cleaned | rows=%d", len(self.df))
         return self
-    
-    def add_features(self):
-        """Add derived features"""
-        # Revenue feature
-        if 'Quantity' in self.df.columns and 'Price' in self.df.columns:
-            self.df['Revenue'] = self.df['Quantity'] * self.df['Price']
-        
-        # Profit feature
-        if 'Revenue' in self.df.columns and 'Cost' in self.df.columns:
-            self.df['Profit'] = self.df['Revenue'] - self.df['Cost']
-            self.df['Profit_Margin'] = (self.df['Profit'] / self.df['Revenue'] * 100).round(2)
-        
-        # Month from date
-        if 'Date' in self.df.columns:
-            self.df['Month'] = self.df['Date'].dt.to_period('M')
-            self.df['Year'] = self.df['Date'].dt.year
-        
-        logger.info("✓ Features added")
+
+    def add_features(self) -> Self:
+        """Add Revenue, Profit, Profit_Margin, Month, and Year."""
+        if self.df.empty:
+            logger.warning("Skipping feature engineering on empty DataFrame")
+            return self
+
+        if {"Quantity", "Price"}.issubset(self.df.columns):
+            self.df["Revenue"] = self.df["Quantity"] * self.df["Price"]
+
+        if {"Revenue", "Cost"}.issubset(self.df.columns):
+            self.df["Profit"] = self.df["Revenue"] - self.df["Cost"]
+            revenue = self.df["Revenue"].replace(0, np.nan)
+            margin = (self.df["Profit"] / revenue) * 100
+            self.df["Profit_Margin"] = margin.round(2).fillna(0.0)
+
+        if "Date" in self.df.columns:
+            self.df["Month"] = self.df["Date"].dt.to_period("M")
+            self.df["Year"] = self.df["Date"].dt.year
+
+        logger.info("Features added | rows=%d", len(self.df))
         return self
-    
+
     def validate_data(self) -> bool:
-        """Validate data integrity"""
-        required_cols = ['Product', 'Category', 'Quantity', 'Price']
-        missing = [col for col in required_cols if col not in self.df.columns]
-        
+        """Check required columns and flag negative numeric values."""
+        missing = [col for col in REQUIRED_COLUMNS if col not in self.df.columns]
         if missing:
-            logger.warning(f"Missing columns: {missing}")
+            logger.warning("Missing required columns: %s", missing)
             return False
-        
-        # Check for negative values
+
+        is_valid = True
         numeric_cols = self.df.select_dtypes(include=[np.number]).columns
         for col in numeric_cols:
-            if (self.df[col] < 0).any():
-                logger.warning(f"Found negative values in {col}")
-        
-        logger.info("✓ Data validation passed")
-        return True
-    
+            if col == "Profit":
+                continue
+            neg_count = int((self.df[col] < 0).sum())
+            if neg_count:
+                logger.warning(
+                    "Negative values found | column=%s | rows=%d",
+                    col,
+                    neg_count,
+                )
+                is_valid = False
+
+        if is_valid:
+            logger.info("Data validation passed | rows=%d", len(self.df))
+        return is_valid
+
     def get_processed_data(self) -> pd.DataFrame:
-        """Get processed DataFrame"""
+        """Return a copy of the processed DataFrame."""
         return self.df.copy()

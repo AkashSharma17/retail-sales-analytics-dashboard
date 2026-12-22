@@ -55,8 +55,9 @@ class DataProcessor:
         if {"Quantity", "Price"}.issubset(self.df.columns):
             self.df["Revenue"] = self.df["Quantity"] * self.df["Price"]
 
-        if {"Revenue", "Cost"}.issubset(self.df.columns):
-            self.df["Profit"] = self.df["Revenue"] - self.df["Cost"]
+        if {"Revenue", "Cost", "Quantity"}.issubset(self.df.columns):
+            self.df["Total_Cost"] = self.df["Cost"] * self.df["Quantity"]
+            self.df["Profit"] = self.df["Revenue"] - self.df["Total_Cost"]
             revenue = self.df["Revenue"].replace(0, np.nan)
             margin = (self.df["Profit"] / revenue) * 100
             self.df["Profit_Margin"] = margin.round(2).fillna(0.0)

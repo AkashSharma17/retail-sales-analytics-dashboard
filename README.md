@@ -1,34 +1,41 @@
 # Retail Sales Analytics Dashboard
 
-Modular Python pipeline for cleaning, enriching, analyzing, and visualizing retail sales records (`retail_sales_5000.csv`), with console/file logging and a text summary report.
+A Python and Tableau project that turns 4,988 retail orders into a clear picture of sales, profit and customer spending.
 
-## Overview
+## Key numbers
 
-Automates the core retail analytics workflow:
+| Orders | Revenue | Profit | Profit margin |
+|--------|---------|--------|---------------|
+| 4,988 | PKR 246.1M | PKR 110.1M | 44.7% |
 
-- Revenue and profit breakdown by category
-- Monthly sales trends
-- Customer spend segmentation (Low, Medium, High)
-- Profit margin distribution and top products
+Electronics brings in the most revenue, about 44% of the total.
 
-## Stack
+## What it does
 
-| Tool | Role |
-|------|------|
-| Python 3.10+ | Runtime |
-| Pandas | Data manipulation and aggregations |
-| NumPy | Numerical helpers |
-| Matplotlib | Chart rendering |
-| Seaborn | Chart styling |
+- Cleans the raw sales data and calculates revenue, profit and margin
+- Breaks down revenue and profit by category
+- Tracks monthly sales trends
+- Groups customers into low, medium and high spenders
+- Shows top products and how profit margins are spread
+- Saves a short text summary and logs each run
 
-## Quick Start
+## Built with
+
+Python, Pandas, NumPy, Matplotlib, Seaborn and Tableau Public
+
+## Run it yourself
+
+You'll need Python 3.10 or newer.
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/AkashSharma17/retail-sales-analytics-dashboard.git
 cd retail-sales-analytics-dashboard
 
-python -m venv venv
-source venv/bin/activate        # macOS / Linux
-venv\Scripts\activate           # Windows
+python3 -m venv venv
+source venv/bin/activate      # Windows: venv\Scripts\activate
 
 pip install -r requirements.txt
+python3 main.py
+```
+
+The raw data is in `data/raw/retail_sales_data.csv`, and the processed file is saved to `data/processed/processed_sales.csv`.

@@ -1,6 +1,13 @@
 # Retail Sales Analytics Dashboard
 
-A Python and Tableau project that turns 4,988 retail orders into a clear picture of sales, profit and customer spending.
+A Python and Tableau project that turns 4,988 retail orders from 2024–2025 into a clear picture of sales, profit and customer spending.
+
+## Dashboard
+
+[View the live dashboard](https://public.tableau.com/views/RetailSalesPerformance_17979579770380/Retail_Sales_Overview)
+
+![Revenue view](dashboard/revenue-view.png)
+![Profit view](dashboard/profit-view.png)
 
 ## Key numbers
 
@@ -8,7 +15,8 @@ A Python and Tableau project that turns 4,988 retail orders into a clear picture
 |--------|---------|--------|---------------|
 | 4,988 | PKR 246.1M | PKR 110.1M | 44.7% |
 
-Electronics brings in the most revenue, about 44% of the total.
+- Electronics brings in the most revenue, about 44% of the total.
+- Stationery is the smallest category but has the highest margin, 46.9%.
 
 ## What it does
 
